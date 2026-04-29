@@ -1,0 +1,52 @@
+.pageTitle {
+  margin: 0 0 1.25rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pageTitle::before {
+  content: "";
+  width: 4px;
+  height: 1.1em;
+  background: var(--orange);
+  border-radius: 2px;
+}
+
+.lead {
+  margin: 0 0 1.25rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+  max-width: 640px;
+}
+
+.inlineLink {
+  color: var(--orange);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.inlineLink:hover {
+  color: var(--orange-hover);
+}
+
+.hint {
+  margin: 0 0 1rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.error {
+  color: var(--danger);
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+}
+
+.loading {
+  color: var(--muted);
+  font-size: 0.875rem;
+}

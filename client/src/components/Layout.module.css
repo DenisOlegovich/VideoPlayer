@@ -1,0 +1,357 @@
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+.topBar {
+  background: var(--header);
+  border-bottom: 1px solid #1a1a1a;
+}
+
+.topInner {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0.55rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.logo {
+  display: flex;
+  align-items: baseline;
+  font-weight: 800;
+  font-size: 1.35rem;
+  letter-spacing: -0.04em;
+  flex-shrink: 0;
+  text-transform: lowercase;
+}
+
+.logoMain {
+  color: var(--text);
+}
+
+.logoAccent {
+  color: var(--orange);
+  margin-left: 1px;
+}
+
+.searchWrap {
+  flex: 1;
+  min-width: 180px;
+  max-width: 520px;
+  display: flex;
+  align-items: stretch;
+  margin: 0 auto;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-right: none;
+  border-radius: var(--radius) 0 0 var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.875rem;
+}
+
+.searchInput::placeholder {
+  color: var(--muted-dark);
+}
+
+.searchInput:focus {
+  outline: none;
+  border-color: var(--orange);
+  box-shadow: inset 0 0 0 1px var(--orange);
+}
+
+.searchBtn {
+  padding: 0 1rem;
+  border: 1px solid var(--orange);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--orange);
+  color: #000;
+  font-weight: 700;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  transition: background 0.12s;
+}
+
+.searchBtn:hover {
+  background: var(--orange-hover);
+}
+
+.topRight {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem 0.65rem;
+}
+
+.uploadCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45rem 1rem;
+  font-weight: 700;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #000;
+  background: var(--orange);
+  border-radius: var(--radius-lg);
+  border: none;
+  transition: background 0.12s, transform 0.12s;
+}
+
+.uploadCta:hover {
+  background: var(--orange-hover);
+}
+
+.uploadCta:active {
+  background: var(--orange-pressed);
+  transform: scale(0.98);
+}
+
+.subNav {
+  background: var(--nav-bar);
+  border-bottom: 1px solid #1f1f1f;
+}
+
+.subNavInner {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 40px;
+}
+
+.navLink {
+  padding: 0.65rem 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  transition: color 0.12s;
+}
+
+.navLink:hover {
+  color: var(--text);
+}
+
+.navLinkActive {
+  color: var(--orange);
+  border-bottom-color: var(--orange);
+}
+
+.navSep {
+  width: 1px;
+  height: 18px;
+  background: #444;
+  margin: 0 0.35rem;
+}
+
+.main {
+  flex: 1;
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 2rem;
+}
+
+.footer {
+  margin-top: auto;
+  padding: 1rem;
+  text-align: center;
+  border-top: 1px solid #222;
+  background: var(--header);
+}
+
+.footerMuted {
+  font-size: 0.75rem;
+  color: var(--muted-dark);
+}
+
+.iconBtn {
+  position: relative;
+  background: transparent;
+  border: none;
+  font-size: 1.1rem;
+  padding: 0.25rem 0.45rem;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.dotBadge {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  background: var(--orange);
+  border-radius: 50%;
+}
+
+.userName {
+  font-size: 0.8rem;
+  color: var(--muted);
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0.15rem 0.25rem 0.15rem 0;
+}
+
+.linkBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  padding: 0.4rem 0.55rem;
+  border-radius: var(--radius);
+  white-space: nowrap;
+}
+
+.linkBtn:hover {
+  color: var(--orange);
+}
+
+.notifPanel {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 1rem 0.75rem;
+}
+
+.notifHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.35rem 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.notifList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 280px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.notifEmpty {
+  padding: 1rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.notifItem {
+  border-bottom: 1px solid #222;
+}
+
+.notifItem:last-child {
+  border-bottom: none;
+}
+
+.notifRow {
+  width: 100%;
+  text-align: left;
+  padding: 0.65rem 0.75rem;
+  background: none;
+  border: none;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.notifRow:hover {
+  background: var(--surface-hover);
+}
+
+.notifBody {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.notifTime {
+  font-size: 0.7rem;
+  color: var(--muted-dark);
+}
+
+.filterBar {
+  background: #141414;
+  border-bottom: 1px solid #222;
+}
+
+.filterInner {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0.6rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  align-items: flex-end;
+}
+
+.filterLbl {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.7rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.filterSelect,
+.filterInput {
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.85rem;
+  min-width: 0;
+}
+
+.filterInput {
+  width: 140px;
+}
+
+.filterReset {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  margin-bottom: 1px;
+}
+
+.filterReset:hover {
+  color: var(--orange);
+  border-color: var(--orange);
+}
