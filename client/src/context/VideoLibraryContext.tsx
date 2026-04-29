@@ -11,18 +11,19 @@ import {
 import { useLocation } from "react-router-dom";
 import { deleteVideo, listVideos, type ListVideosParams, type VideoDto } from "@/api";
 import { useAuth } from "@/auth/AuthContext";
+import { useLibraryPageSize } from "@/hooks/useLibraryPageSize";
 import type { LibraryFilters } from "@/libraryFilters";
-
-const PAGE = 20;
 
 type Ctx = {
   items: VideoDto[];
   total: number;
-  hasMore: boolean;
+  totalPages: number;
+  page: number;
+  pageSize: number;
+  setPage: (p: number) => void;
   loading: boolean;
   err: string | null;
-  load: (reset?: boolean) => Promise<void>;
-  loadMore: () => Promise<void>;
+  load: () => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 };
 
@@ -36,26 +37,28 @@ export function VideoLibraryProvider({
   children: ReactNode;
 }) {
   const { pathname } = useLocation();
-  const { user } = useAuth();
+  const { token } = useAuth();
+  const pageSize = useLibraryPageSize();
   const isMy = pathname === "/my" || pathname.endsWith("/my");
+  const skipMyFetch = isMy && !token;
   const [items, setItems] = useState<VideoDto[]>([]);
   const [total, setTotal] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
-  const nextOffsetRef = useRef(0);
-  const loadingRef = useRef(false);
+  const filterKeyRef = useRef("");
+  const pageSizeRef = useRef(pageSize);
 
   const buildParams = useCallback(
     (offset: number): ListVideosParams => ({
       offset,
-      limit: PAGE,
+      limit: pageSize,
       q: filters.searchQuery.trim() || undefined,
       sort: filters.sort,
       tags: filters.tagsInput.trim() || undefined,
-      channelId: isMy && user ? user.id : undefined,
+      mine: isMy && Boolean(token),
     }),
-    [filters, isMy, user]
+    [filters, isMy, token, pageSize]
   );
 
   const filterKey = useMemo(
@@ -64,100 +67,126 @@ export function VideoLibraryProvider({
         filters.searchQuery,
         filters.sort,
         filters.tagsInput,
-        isMy ? "my" : "all",
-        user?.id ?? "",
+        isMy ? (token ? "my" : "my-guest") : "all",
+        token ?? "",
+        pageSize,
       ].join("|"),
-    [filters, isMy, user?.id]
+    [filters, isMy, token, pageSize]
   );
 
-  const fetchPage = useCallback(
-    async (offset: number, append: boolean) => {
-      const data = await listVideos(buildParams(offset));
-      if (append) {
-        setItems((prev) => [...prev, ...data.items]);
-        nextOffsetRef.current += data.items.length;
-      } else {
-        setItems(data.items);
-        nextOffsetRef.current = data.items.length;
-      }
-      setTotal(data.total);
-      setHasMore(data.hasMore);
-    },
-    [buildParams]
+  const totalPages = useMemo(
+    () => (total <= 0 ? 0 : Math.ceil(total / pageSize)),
+    [total, pageSize]
   );
 
   useEffect(() => {
     let cancelled = false;
-    void (async () => {
-      loadingRef.current = true;
-      setErr(null);
-      setLoading(true);
-      try {
-        nextOffsetRef.current = 0;
-        const data = await listVideos(buildParams(0));
-        if (cancelled) return;
-        setItems(data.items);
-        nextOffsetRef.current = data.items.length;
-        setTotal(data.total);
-        setHasMore(data.hasMore);
-      } catch {
-        if (!cancelled) setErr("Не удалось загрузить список. Проверьте сервер и вход.");
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-          loadingRef.current = false;
-        }
+    const fkChanged = filterKeyRef.current !== filterKey;
+    const psChanged = pageSizeRef.current !== pageSize;
+    if (fkChanged || psChanged) {
+      filterKeyRef.current = filterKey;
+      pageSizeRef.current = pageSize;
+      if (page !== 1) {
+        setPage(1);
+        return;
       }
-    })();
+    }
+
+    if (skipMyFetch) {
+      setLoading(false);
+      setErr(null);
+      setItems([]);
+      setTotal(0);
+    } else {
+      void (async () => {
+        setLoading(true);
+        setErr(null);
+        try {
+          const offset = (page - 1) * pageSize;
+          const data = await listVideos(buildParams(offset));
+          if (cancelled) return;
+          setItems(data.items);
+          setTotal(data.total);
+          const tp = data.total <= 0 ? 0 : Math.ceil(data.total / pageSize);
+          if (tp > 0 && page > tp) {
+            setPage(tp);
+          }
+        } catch {
+          if (!cancelled) setErr("Не удалось загрузить список. Проверьте сервер и вход.");
+        } finally {
+          if (!cancelled) setLoading(false);
+        }
+      })();
+    }
+
     return () => {
       cancelled = true;
     };
-  }, [filterKey, buildParams]);
-
-  const loadMore = useCallback(async () => {
-    if (!hasMore || loadingRef.current) return;
-    loadingRef.current = true;
-    setLoading(true);
-    try {
-      await fetchPage(nextOffsetRef.current, true);
-    } catch {
-      setErr("Ошибка подгрузки");
-    } finally {
-      setLoading(false);
-      loadingRef.current = false;
-    }
-  }, [fetchPage, hasMore]);
+  }, [page, filterKey, pageSize, buildParams, skipMyFetch]);
 
   const load = useCallback(async () => {
-    if (loadingRef.current) return;
-    loadingRef.current = true;
-    setErr(null);
-    setLoading(true);
-    try {
-      nextOffsetRef.current = 0;
-      await fetchPage(0, false);
-    } catch {
-      setErr("Не удалось загрузить список. Проверьте сервер и вход.");
-    } finally {
-      setLoading(false);
-      loadingRef.current = false;
+    if (skipMyFetch) {
+      setItems([]);
+      setTotal(0);
+      return;
     }
-  }, [fetchPage]);
+    if (page === 1) {
+      setErr(null);
+      setLoading(true);
+      try {
+        const data = await listVideos(buildParams(0));
+        setItems(data.items);
+        setTotal(data.total);
+      } catch {
+        setErr("Не удалось загрузить список. Проверьте сервер и вход.");
+      } finally {
+        setLoading(false);
+      }
+    } else {
+      setPage(1);
+    }
+  }, [page, buildParams, skipMyFetch]);
 
-  const onDelete = useCallback(async (id: string) => {
-    if (!confirm("Удалить это видео?")) return;
-    try {
-      await deleteVideo(id);
-      setItems((prev) => prev.filter((v) => v.id !== id));
-      setTotal((t) => Math.max(0, t - 1));
-    } catch {
-      setErr("Не удалось удалить");
-    }
-  }, []);
+  const setPageSafe = useCallback(
+    (p: number) => {
+      const next = Math.max(1, Math.min(p, Math.max(1, totalPages)));
+      setPage(next);
+    },
+    [totalPages]
+  );
+
+  const onDelete = useCallback(
+    async (id: string) => {
+      if (!confirm("Удалить это видео?")) return;
+      try {
+        await deleteVideo(id);
+        const nextItems = items.filter((v) => v.id !== id);
+        setItems(nextItems);
+        setTotal((t) => Math.max(0, t - 1));
+        if (nextItems.length === 0 && page > 1) {
+          setPage((p) => Math.max(1, p - 1));
+        }
+      } catch {
+        setErr("Не удалось удалить");
+      }
+    },
+    [items, page]
+  );
 
   const value = useMemo(
-    () => ({ items, total, hasMore, loading, err, load, loadMore, onDelete }),
-    [items, total, hasMore, loading, err, load, loadMore, onDelete]
+    () => ({
+      items,
+      total,
+      totalPages,
+      page,
+      pageSize,
+      setPage: setPageSafe,
+      loading,
+      err,
+      load,
+      onDelete,
+    }),
+    [items, total, totalPages, page, pageSize, setPageSafe, loading, err, load, onDelete]
   );
 
   return <VideoLibraryContext.Provider value={value}>{children}</VideoLibraryContext.Provider>;

@@ -1,9 +1,9 @@
-import { Link } from "react-router-dom";
+import { Box, Button, Text } from "@chakra-ui/react";
 import type { VideoDto } from "@/api";
-import { mediaUrl } from "@/api";
-import { VideoFramePeek } from "@/components/VideoFramePeek";
-import { formatDate, formatViewCount } from "@/util";
-import styles from "./VideoGrid.module.css";
+import { VideoGridCardPreview } from "@/components/VideoGridCardPreview";
+import { RouterBox } from "@/components/RouterBox";
+import { formatDate } from "@/util";
+import { C } from "@/theme/colors";
 
 type Props = {
   videos: VideoDto[];
@@ -14,68 +14,109 @@ type Props = {
 export function VideoGrid({ videos, onDelete, showDelete = true }: Props) {
   if (videos.length === 0) {
     return (
-      <p className={styles.empty}>
+      <Text
+        as="p"
+        my={8}
+        py={8}
+        px={4}
+        color={C.muted}
+        textAlign="center"
+        fontSize="0.9rem"
+        bg={C.surface}
+        border="1px dashed"
+        borderColor={C.border}
+        borderRadius={C.radiusLg}
+      >
         Нет роликов по запросу или библиотека пуста.{" "}
-        <Link to="/my#upload" className={styles.emptyLink}>
+        <RouterBox to="/my#upload" color={C.orange} fontWeight={600} textDecoration="underline" textUnderlineOffset="2px" _hover={{ color: C.orangeHover }}>
           Загрузить видео
-        </Link>
-      </p>
+        </RouterBox>
+      </Text>
     );
   }
 
   return (
-    <ul className={styles.grid}>
+    <Box
+      as="ul"
+      display="grid"
+      gap="1rem 0.75rem"
+      gridTemplateColumns="repeat(auto-fill, minmax(min(100%, 280px), 1fr))"
+      listStyleType="none"
+      m={0}
+      p={0}
+    >
       {videos.map((v) => (
-        <li key={v.id} className={styles.card}>
-          <Link to={`/watch/${v.id}`} className={styles.thumbWrap} aria-label={v.title}>
-            <div className={styles.thumb}>
-              {v.thumbFilename ? (
-                <img
-                  src={mediaUrl(v.thumbFilename)}
-                  alt=""
-                  className={styles.thumbMedia}
-                  loading="lazy"
-                  decoding="async"
-                />
-              ) : (
-                <VideoFramePeek src={mediaUrl(v.filename)} className={styles.thumbMedia} />
-              )}
-              <div className={styles.thumbTint} aria-hidden />
-              <div className={styles.play} aria-hidden />
-              <span className={styles.badge}>{formatViewCount(v.viewCount ?? 0)}</span>
-            </div>
-          </Link>
-          <div className={styles.meta}>
-            <Link to={`/watch/${v.id}`} className={styles.title}>
+        <Box key={v.id} as="li" borderRadius={C.radiusLg} bg="transparent" overflow="visible" display="flex" flexDirection="column">
+          <RouterBox
+            to={`/watch/${v.id}`}
+            display="block"
+            borderRadius={C.radiusLg}
+            overflow="hidden"
+            outline="2px solid transparent"
+            outlineOffset="2px"
+            transition="outline-color 0.15s"
+            _hover={{ outlineColor: C.orange }}
+            aria-label={v.title}
+          >
+            <VideoGridCardPreview video={v} />
+          </RouterBox>
+          <Box pt={2} display="flex" flexDirection="column" gap={1} flex={1}>
+            <RouterBox
+              to={`/watch/${v.id}`}
+              fontWeight={600}
+              fontSize="0.9rem"
+              lineHeight={1.35}
+              color={C.text}
+              lineClamp={2}
+              _hover={{ color: C.orange }}
+            >
               {v.title}
-            </Link>
-            <div className={styles.sub}>
+            </RouterBox>
+            <Box fontSize="0.75rem" color={C.muted} display="flex" alignItems="center" gap="0.35rem" flexWrap="wrap">
               {v.authorDisplayName?.trim() ? (
-                <span className={styles.author}>{v.authorDisplayName.trim()}</span>
+                <Text as="span" color={C.muted} fontWeight={500}>
+                  {v.authorDisplayName.trim()}
+                </Text>
               ) : null}
               {v.authorDisplayName?.trim() && v.tags?.length ? (
-                <span className={styles.dot} aria-hidden />
+                <Box w="3px" h="3px" borderRadius="full" bg={C.mutedDark} flexShrink={0} aria-hidden />
               ) : null}
               {v.tags?.length ? (
-                <span className={styles.tags}>{v.tags.slice(0, 3).join(" · ")}</span>
+                <Text as="span" color={C.mutedDark} maxW="140px" overflow="hidden" textOverflow="ellipsis" whiteSpace="nowrap">
+                  {v.tags.slice(0, 3).join(" · ")}
+                </Text>
               ) : null}
               {v.authorDisplayName?.trim() || v.tags?.length ? (
-                <span className={styles.dot} aria-hidden />
+                <Box w="3px" h="3px" borderRadius="full" bg={C.mutedDark} flexShrink={0} aria-hidden />
               ) : null}
-              <span>{formatDate(v.createdAt)}</span>
-            </div>
+              <Text as="span">{formatDate(v.createdAt)}</Text>
+            </Box>
             {showDelete && onDelete ? (
-              <button
+              <Button
                 type="button"
-                className={styles.delete}
+                alignSelf="flex-start"
+                mt="0.35rem"
+                py="0.25rem"
+                px="0.5rem"
+                fontSize="0.7rem"
+                fontWeight={600}
+                textTransform="uppercase"
+                letterSpacing="0.04em"
+                border="none"
+                borderRadius={C.radius}
+                bg="transparent"
+                color={C.mutedDark}
+                h="auto"
+                minH={0}
                 onClick={() => onDelete(v.id)}
+                _hover={{ color: C.danger, bg: "rgba(255, 77, 77, 0.1)" }}
               >
                 Удалить
-              </button>
+              </Button>
             ) : null}
-          </div>
-        </li>
+          </Box>
+        </Box>
       ))}
-    </ul>
+    </Box>
   );
 }

@@ -6,6 +6,7 @@ import { join } from "node:path";
 import type { Multer } from "multer";
 import { v4 as uuidv4 } from "uuid";
 import { getDb, legacyUserId } from "./db.js";
+import { tagsIncludeKnownCategory } from "./videoCategories.js";
 import { ffprobeDurationSec, tryTranscode480p } from "./lib/ffutil.js";
 import type { AuthedRequest } from "./lib/authJwt.js";
 import { getBearer, optionalAuth, requireAuth, signUserToken, verifyUserToken } from "./lib/authJwt.js";
@@ -139,7 +140,7 @@ export function createApiRouter(upload: Upload, uploadsDir: string): Router {
 
   r.get("/videos", (req: AuthedRequest, res) => {
     const d = getDb();
-    const limit = Math.min(50, Math.max(1, parseInt(String(req.query.limit ?? "20"), 10) || 20));
+    const limit = Math.min(20, Math.max(1, parseInt(String(req.query.limit ?? "20"), 10) || 20));
     const offset = Math.max(0, parseInt(String(req.query.offset ?? "0"), 10) || 0);
     const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
     const fromDate = typeof req.query.fromDate === "string" ? req.query.fromDate.trim() : "";
@@ -149,6 +150,7 @@ export function createApiRouter(upload: Upload, uploadsDir: string): Router {
     const sort = typeof req.query.sort === "string" ? req.query.sort : "newest";
     const tagFilter = typeof req.query.tags === "string" ? req.query.tags.trim() : "";
     const channelId = typeof req.query.channelId === "string" ? req.query.channelId.trim() : "";
+    const mineOnly = req.query.mine === "1" || req.query.mine === "true";
     const feedSubs = req.query.feed === "subscriptions";
 
     if (feedSubs) {
@@ -181,7 +183,14 @@ export function createApiRouter(upload: Upload, uploadsDir: string): Router {
       conditions.push("(v.duration_seconds IS NOT NULL AND v.duration_seconds <= ?)");
       params.push(maxDur);
     }
-    if (channelId) {
+    if (mineOnly) {
+      if (!req.userId) {
+        res.status(401).json({ error: "Войдите, чтобы видеть свои видео" });
+        return;
+      }
+      conditions.push("v.user_id = ?");
+      params.push(req.userId);
+    } else if (channelId) {
       conditions.push("v.user_id = ?");
       params.push(channelId);
     }
@@ -319,6 +328,18 @@ export function createApiRouter(upload: Upload, uploadsDir: string): Router {
         }
         const title = titleCandidate.slice(0, 200);
         const tags = parseTags(req.body?.tags);
+        if (tags.length === 0) {
+          void unlink(videoFile.path).catch(() => {});
+          if (thumbFile?.path) void unlink(thumbFile.path).catch(() => {});
+          res.status(400).json({ error: "Укажите минимум один тег категории" });
+          return;
+        }
+        if (!tagsIncludeKnownCategory(tags)) {
+          void unlink(videoFile.path).catch(() => {});
+          if (thumbFile?.path) void unlink(thumbFile.path).catch(() => {});
+          res.status(400).json({ error: "Нужна категория из списка (категория1 … категория8)" });
+          return;
+        }
 
         const id = uuidv4();
         const videoPath = join(uploadsDir, videoFile.filename);

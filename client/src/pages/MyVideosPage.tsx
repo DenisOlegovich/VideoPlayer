@@ -1,16 +1,18 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Box, Heading, Text } from "@chakra-ui/react";
+import { useLocation } from "react-router-dom";
 import { ContinueStrip } from "@/components/ContinueStrip";
-import { InfiniteEnd } from "@/components/InfiniteEnd";
+import { PagePagination } from "@/components/PagePagination";
 import { UploadPanel } from "@/components/UploadPanel";
 import { VideoGrid } from "@/components/VideoGrid";
 import { useAuth } from "@/auth/AuthContext";
 import { useVideoLibrary } from "@/context/VideoLibraryContext";
-import styles from "./FeedPage.module.css";
+import { RouterBox } from "@/components/RouterBox";
+import { C } from "@/theme/colors";
 
 export function MyVideosPage() {
   const { user, token } = useAuth();
-  const { items, loading, err, load, loadMore, hasMore, onDelete } = useVideoLibrary();
+  const { items, loading, err, load, page, totalPages, setPage, onDelete } = useVideoLibrary();
   const [uploadCount, setUploadCount] = useState(0);
   const location = useLocation();
 
@@ -22,55 +24,59 @@ export function MyVideosPage() {
 
   return (
     <>
-      <h1 className={styles.pageTitle}>Мои видео</h1>
-      <p className={styles.lead}>
+      <Heading as="h1" size="lg" mb={5} display="flex" alignItems="center" gap={2} color={C.text}>
+        <Box w="4px" h="1.1em" bg={C.orange} borderRadius="2px" aria-hidden />
+        Мои видео
+      </Heading>
+      <Text mb={5} fontSize="0.875rem" color={C.muted} maxW="640px">
         {!token ? (
           <>
-            <Link to="/login" className={styles.inlineLink}>
+            <RouterBox to="/login" color={C.orange} fontWeight={600} textDecoration="underline" textUnderlineOffset="2px" _hover={{ color: C.orangeHover }}>
               Войдите
-            </Link>
+            </RouterBox>
             , чтобы видеть свои ролики и загружать новые. Или откройте{" "}
-            <Link to="/" className={styles.inlineLink}>
+            <RouterBox to="/" color={C.orange} fontWeight={600} textDecoration="underline" textUnderlineOffset="2px" _hover={{ color: C.orangeHover }}>
               Рекомендуемое
-            </Link>
+            </RouterBox>
             .
           </>
         ) : (
           <>
             Загрузка и удаление только ваших файлов. Также в{" "}
-            <Link to="/" className={styles.inlineLink}>
+            <RouterBox to="/" color={C.orange} fontWeight={600} textDecoration="underline" textUnderlineOffset="2px" _hover={{ color: C.orangeHover }}>
               Рекомендуемое
-            </Link>
+            </RouterBox>
             .
           </>
         )}
-      </p>
+      </Text>
       <ContinueStrip />
       {token ? (
         <UploadPanel
           onUploaded={() => {
             setUploadCount((c) => c + 1);
-            void load(true);
+            void load();
           }}
         />
-      ) : (
-        <p className={styles.hint}>
-          <Link to="/login" className={styles.inlineLink}>
-            Вход
-          </Link>{" "}
-          нужен для загрузки.
-        </p>
-      )}
-      {uploadCount > 0 ? (
-        <p className={styles.hint}>Успешных загрузок за сессию: {uploadCount}</p>
       ) : null}
-      {err ? <p className={styles.error}>{err}</p> : null}
+      {uploadCount > 0 ? (
+        <Text mb={4} fontSize="0.8rem" color={C.muted}>
+          Успешных загрузок за сессию: {uploadCount}
+        </Text>
+      ) : null}
+      {err ? (
+        <Text color={C.danger} mb={4} fontSize="0.875rem">
+          {err}
+        </Text>
+      ) : null}
       {loading && items.length === 0 ? (
-        <p className={styles.loading}>Загрузка…</p>
+        <Text color={C.muted} fontSize="0.875rem">
+          Загрузка…
+        </Text>
       ) : (
         <>
           <VideoGrid videos={items} onDelete={onDelete} showDelete={Boolean(token && user)} />
-          <InfiniteEnd hasMore={hasMore} loading={loading} onLoadMore={() => void loadMore()} />
+          <PagePagination page={page} totalPages={totalPages} onPage={setPage} loading={loading} />
         </>
       )}
     </>

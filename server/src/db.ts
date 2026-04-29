@@ -4,6 +4,7 @@ import { readFile, rename } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { VideoRecord } from "./types.js";
+import { VIDEO_CATEGORY_SLUGS } from "./videoCategories.js";
 
 /**
  * Каталог роликов и связанные данные (теги, голоса, комментарии, история и т.д.) — в SQLite (`app.db`).
@@ -120,6 +121,38 @@ export function initDb(dataDir: string): void {
   `);
   d.prepare(`UPDATE users SET display_name = '' WHERE display_name = 'Импорт'`).run();
   db = d;
+}
+
+/** У каждого ролика должна быть одна из известных категорий; иначе добавляем тег по кругу. */
+export function ensureEveryVideoHasCategory(): void {
+  const d = getDb();
+  const slugs = [...VIDEO_CATEGORY_SLUGS];
+  const insTag = d.prepare(`INSERT OR IGNORE INTO tags (name) VALUES (?)`);
+  for (const slug of slugs) {
+    insTag.run(slug);
+  }
+
+  const placeholders = slugs.map(() => "?").join(",");
+  const rows = d
+    .prepare(
+      `SELECT v.id FROM videos v
+       WHERE NOT EXISTS (
+         SELECT 1 FROM video_tags vt
+         JOIN tags t ON t.id = vt.tag_id
+         WHERE vt.video_id = v.id AND lower(t.name) IN (${placeholders})
+       )`
+    )
+    .all(...slugs) as { id: string }[];
+
+  const tagId = d.prepare(`SELECT id FROM tags WHERE name = ?`);
+  const link = d.prepare(`INSERT OR IGNORE INTO video_tags (video_id, tag_id) VALUES (?, ?)`);
+  let rot = 0;
+  for (const row of rows) {
+    const slug = slugs[rot % slugs.length]!;
+    rot++;
+    const tid = (tagId.get(slug) as { id: number } | undefined)?.id;
+    if (tid != null) link.run(row.id, tid);
+  }
 }
 
 /** Однократный импорт из устаревшего `videos.json` в SQLite, если БД ещё пустая. */

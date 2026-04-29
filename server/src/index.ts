@@ -1,11 +1,11 @@
 import cors from "cors";
-import express from "express";
+import express, { type Response } from "express";
 import multer from "multer";
 import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { v4 as uuidv4 } from "uuid";
-import { initDb, migrateFromVideosJsonIfNeeded } from "./db.js";
+import { ensureEveryVideoHasCategory, initDb, migrateFromVideosJsonIfNeeded } from "./db.js";
 import { createApiRouter } from "./router.js";
 import { DATA_DIR, ensureDirs, UPLOADS_DIR } from "./storage.js";
 
@@ -16,6 +16,21 @@ const CLIENT_DIST = join(__dirname, "../../client/dist");
 const app = express();
 app.use(cors({ origin: true }));
 app.use(express.json());
+
+/** Имена в uploads — UUID; содержимое не меняется → долгий HTTP-кэш в браузере (обложки и видео). */
+function setMediaCacheHeaders(res: Response, absPath: string): void {
+  const ext = extname(absPath).toLowerCase();
+  const long = "public, max-age=31536000, immutable";
+  if ([".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"].includes(ext)) {
+    res.setHeader("Cache-Control", long);
+    return;
+  }
+  if ([".mp4", ".webm", ".mov", ".m4v", ".ogv", ".mkv"].includes(ext)) {
+    res.setHeader("Cache-Control", long);
+    return;
+  }
+  res.setHeader("Cache-Control", "public, max-age=86400");
+}
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, UPLOADS_DIR),
@@ -55,7 +70,16 @@ const upload = multer({
   },
 });
 
-app.use("/media", express.static(UPLOADS_DIR, { acceptRanges: true, fallthrough: false }));
+app.use(
+  "/media",
+  express.static(UPLOADS_DIR, {
+    acceptRanges: true,
+    fallthrough: false,
+    setHeaders(res, absPath) {
+      setMediaCacheHeaders(res, absPath);
+    },
+  })
+);
 
 app.use("/api", createApiRouter(upload, UPLOADS_DIR));
 
@@ -91,6 +115,7 @@ app.use((err: unknown, _req: express.Request, res: express.Response, _next: expr
 await ensureDirs();
 initDb(DATA_DIR);
 await migrateFromVideosJsonIfNeeded(DATA_DIR, join(DATA_DIR, "videos.json"));
+ensureEveryVideoHasCategory();
 
 app.listen(PORT, () => {
   console.log(`Server http://localhost:${PORT}`);

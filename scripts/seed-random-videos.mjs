@@ -77,7 +77,8 @@ async function main() {
     const fd = new FormData();
     fd.append("video", blob, filename);
     fd.append("title", title);
-    fd.append("tags", `тест,клип,${spec.tag}`);
+    const catN = ((i - 1) % 8) + 1;
+    fd.append("tags", `тест,клип,${spec.tag},категория${catN}`);
 
     const up = await fetch(`${BASE}/api/videos`, { method: "POST", headers: authHeaders, body: fd });
     if (!up.ok) {

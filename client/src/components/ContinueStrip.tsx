@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Box, Heading, Text } from "@chakra-ui/react";
 import { listContinue, mediaUrl, type ContinueItem } from "@/api";
 import { useAuth } from "@/auth/AuthContext";
-import styles from "./ContinueStrip.module.css";
+import { RouterBox } from "@/components/RouterBox";
+import { C } from "@/theme/colors";
 
 export function ContinueStrip() {
   const { token } = useAuth();
@@ -25,25 +26,34 @@ export function ContinueStrip() {
   if (!token || rows.length === 0) return null;
 
   return (
-    <section className={styles.wrap} aria-label="Продолжить просмотр">
-      <h2 className={styles.h}>Продолжить просмотр</h2>
-      <ul className={styles.list}>
+    <Box as="section" mb={6} aria-label="Продолжить просмотр">
+      <Heading as="h2" size="sm" mb="0.65rem" color={C.muted}>
+        Продолжить просмотр
+      </Heading>
+      <Box as="ul" listStyleType="none" m={0} p={0} display="flex" gap={3} overflowX="auto" pb={1}>
         {rows.map((r) => (
-          <li key={r.id} className={styles.item}>
-            <Link to={`/watch/${r.id}`} className={styles.link}>
-              <div
-                className={styles.thumb}
+          <Box key={r.id} as="li" flex="0 0 160px">
+            <RouterBox to={`/watch/${r.id}`} className="group" display="flex" flexDirection="column" gap="0.35rem">
+              <Box
+                aspectRatio="16/9"
+                borderRadius={C.radiusLg}
+                bgImage="linear-gradient(160deg, #2a2a2a, #0a0a0a)"
+                bgSize="cover"
+                bgPos="center"
+                border={`1px solid ${C.border}`}
                 style={
                   r.thumb_filename
                     ? { backgroundImage: `url(${mediaUrl(r.thumb_filename)})` }
                     : undefined
                 }
               />
-              <span className={styles.title}>{r.title}</span>
-            </Link>
-          </li>
+              <Text fontSize="0.78rem" fontWeight={600} color={C.text} lineClamp={2} _groupHover={{ color: C.orange }}>
+                {r.title}
+              </Text>
+            </RouterBox>
+          </Box>
         ))}
-      </ul>
-    </section>
+      </Box>
+    </Box>
   );
 }

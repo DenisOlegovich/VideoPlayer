@@ -1,4 +1,5 @@
 import { getStoredToken } from "@/auth/token";
+import { tagsIncludeKnownCategory, parseTagsInput } from "@/videoCategories";
 
 const base = "";
 
@@ -42,6 +43,8 @@ export type ListVideosParams = {
   minDuration?: string;
   maxDuration?: string;
   channelId?: string;
+  /** Только ролики текущего пользователя (по JWT); сервер игнорирует channelId */
+  mine?: boolean;
   feed?: "subscriptions";
 };
 
@@ -93,6 +96,7 @@ export async function listVideos(params: ListVideosParams): Promise<VideoListRes
   if (params.minDuration) sp.set("minDuration", params.minDuration);
   if (params.maxDuration) sp.set("maxDuration", params.maxDuration);
   if (params.channelId) sp.set("channelId", params.channelId);
+  if (params.mine) sp.set("mine", "1");
   if (params.feed) sp.set("feed", params.feed);
   const r = await fetch(`${base}/api/videos?${sp}`, { headers: { ...authHeader() } });
   if (!r.ok) throw new Error("list");
@@ -117,10 +121,17 @@ export async function uploadVideo(
 ): Promise<VideoDto> {
   const t = title.trim();
   if (!t) throw new Error("Укажите название видео");
+  const tagList = parseTagsInput(tags);
+  if (tagList.length === 0) {
+    throw new Error("Укажите минимум один тег категории");
+  }
+  if (!tagsIncludeKnownCategory(tagList)) {
+    throw new Error("Выберите категорию из списка");
+  }
   const fd = new FormData();
   fd.append("video", file);
   fd.append("title", t);
-  if (tags.trim()) fd.append("tags", tags.trim());
+  fd.append("tags", tags.trim());
   if (thumbnail && thumbnail.size > 0) fd.append("thumbnail", thumbnail, "thumb.jpg");
   const r = await fetch(`${base}/api/videos`, { method: "POST", headers: { ...authHeader() }, body: fd });
   if (!r.ok) {
@@ -247,22 +258,4 @@ export async function markNotificationRead(id: string): Promise<void> {
 
 export async function markAllNotificationsRead(): Promise<void> {
   await fetch(`${base}/api/notifications/read-all`, { method: "POST", headers: { ...authHeader() } });
-}
-
-export type PlaylistSummary = { id: string; title: string; created_at: string; videoCount: number };
-
-export async function listMyPlaylists(): Promise<PlaylistSummary[]> {
-  const r = await fetch(`${base}/api/playlists/mine`, { headers: { ...authHeader() } });
-  if (!r.ok) return [];
-  return r.json() as Promise<PlaylistSummary[]>;
-}
-
-export async function createPlaylist(title: string): Promise<{ id: string; title: string }> {
-  const r = await fetch(`${base}/api/playlists`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...authHeader() },
-    body: JSON.stringify({ title }),
-  });
-  if (!r.ok) throw new Error("playlist");
-  return r.json() as Promise<{ id: string; title: string }>;
 }

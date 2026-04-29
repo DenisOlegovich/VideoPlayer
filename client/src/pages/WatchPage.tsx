@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Box, Button, Flex, Heading, HStack, Text, Textarea, chakra } from "@chakra-ui/react";
+import { useParams } from "react-router-dom";
 import {
   fetchVideo,
   listComments,
@@ -15,8 +16,39 @@ import {
   type VideoDto,
 } from "@/api";
 import { useAuth } from "@/auth/AuthContext";
+import { RouterBox } from "@/components/RouterBox";
 import { formatDate, formatViewsLabel } from "@/util";
-import styles from "./WatchPage.module.css";
+import { C } from "@/theme/colors";
+
+const VideoEl = chakra("video");
+
+function qualityBtnProps(active: boolean) {
+  return {
+    py: "0.25rem",
+    px: "0.55rem",
+    fontSize: "0.75rem",
+    borderRadius: C.radius,
+    border: `1px solid ${active ? C.orange : C.border}`,
+    bg: C.surface,
+    color: active ? C.orange : C.text,
+    h: "auto" as const,
+    minH: 0,
+  };
+}
+
+function voteBtnProps(active: boolean) {
+  return {
+    py: "0.35rem",
+    px: "0.65rem",
+    fontSize: "0.85rem",
+    borderRadius: C.radius,
+    border: `1px solid ${active ? C.orange : C.border}`,
+    bg: C.surface,
+    color: C.text,
+    h: "auto" as const,
+    minH: 0,
+  };
+}
 
 export function WatchPage() {
   const { id } = useParams<{ id: string }>();
@@ -121,20 +153,20 @@ export function WatchPage() {
 
   if (error || !id) {
     return (
-      <div className={styles.wrap}>
-        <p className={styles.err}>{error ?? "Неверная ссылка"}</p>
-        <Link to="/my" className={styles.back}>
+      <Box maxW="1100px" mx="auto">
+        <Text color={C.danger}>{error ?? "Неверная ссылка"}</Text>
+        <RouterBox to="/my" display="inline-flex" alignItems="center" gap="0.35rem" mt={3} fontSize="0.8rem" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color={C.muted} _hover={{ color: C.orange }}>
           ← Мои видео
-        </Link>
-      </div>
+        </RouterBox>
+      </Box>
     );
   }
 
   if (!video) {
     return (
-      <div className={styles.wrap}>
-        <p className={styles.muted}>Загрузка…</p>
-      </div>
+      <Box maxW="1100px" mx="auto">
+        <Text color={C.muted}>Загрузка…</Text>
+      </Box>
     );
   }
 
@@ -143,36 +175,33 @@ export function WatchPage() {
   const canSub = token && !isOwner;
 
   return (
-    <div className={styles.wrap}>
-      <Link to="/my" className={styles.back}>
+    <Box maxW="1100px" mx="auto">
+      <RouterBox to="/my" display="inline-flex" alignItems="center" gap="0.35rem" mb={3} fontSize="0.8rem" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color={C.muted} _hover={{ color: C.orange }}>
         ← Мои видео
-      </Link>
+      </RouterBox>
       {video.qualities && video.qualities.length > 0 ? (
-        <div className={styles.qualityRow}>
-          <span className={styles.qualityLbl}>Качество:</span>
-          <button
-            type="button"
-            className={quality === "source" ? styles.qActive : styles.qBtn}
-            onClick={() => setQuality("source")}
-          >
+        <Flex wrap="wrap" align="center" gap="0.35rem" mb={2}>
+          <Text fontSize="0.8rem" color={C.muted}>
+            Качество:
+          </Text>
+          <Button type="button" onClick={() => setQuality("source")} {...qualityBtnProps(quality === "source")}>
             Исходное
-          </button>
+          </Button>
           {video.qualities.map((q) => (
-            <button
-              key={q.label}
-              type="button"
-              className={quality === q.label ? styles.qActive : styles.qBtn}
-              onClick={() => setQuality(q.label)}
-            >
+            <Button key={q.label} type="button" onClick={() => setQuality(q.label)} {...qualityBtnProps(quality === q.label)}>
               {q.label}
-            </button>
+            </Button>
           ))}
-        </div>
+        </Flex>
       ) : null}
-      <video
+      <VideoEl
         ref={vidRef}
         key={src}
-        className={styles.player}
+        w="100%"
+        borderRadius={C.radiusLg}
+        bg="#000"
+        border="1px solid #222"
+        boxShadow="0 8px 32px rgba(0,0,0,0.6)"
         controls
         playsInline
         preload="metadata"
@@ -180,85 +209,125 @@ export function WatchPage() {
         poster={poster}
         onTimeUpdate={onTimeUpdate}
       />
-      <h1 className={styles.title}>{video.title}</h1>
-      <p className={styles.meta}>
-        {formatViewsLabel(video.viewCount ?? 0)} · {formatDate(video.createdAt)}
-        {video.durationSeconds != null ? ` · ${Math.round(video.durationSeconds)} с` : ""}
-        {video.authorDisplayName?.trim() ? (
-          <>
-            {" · "}
-            <span className={styles.author}>{video.authorDisplayName.trim()}</span>
-          </>
-        ) : null}
-      </p>
-      <div className={styles.actions}>
+      <Heading as="h1" mt={4} mb="0.35rem" fontSize="1.25rem" fontWeight={700} color={C.text} lineHeight={1.3}>
+        {video.title}
+      </Heading>
+      <HStack gap={2} flexWrap="wrap" m={0} fontSize="0.8rem" color={C.muted} align="center">
+        <Box w="3px" h="14px" bg={C.orange} borderRadius="2px" flexShrink={0} />
+        <Text as="span">
+          {formatViewsLabel(video.viewCount ?? 0)} · {formatDate(video.createdAt)}
+          {video.durationSeconds != null ? ` · ${Math.round(video.durationSeconds)} с` : ""}
+          {video.authorDisplayName?.trim() ? (
+            <>
+              {" · "}
+              <Text as="span" color={C.textDim}>
+                {video.authorDisplayName.trim()}
+              </Text>
+            </>
+          ) : null}
+        </Text>
+      </HStack>
+      <Flex wrap="wrap" align="center" gap={2} my={3}>
         {token ? (
           <>
-            <button
-              type="button"
-              className={video.userVote === 1 ? styles.voteOn : styles.vote}
-              onClick={() => void onVote(video.userVote === 1 ? 0 : 1)}
-            >
+            <Button type="button" onClick={() => void onVote(video.userVote === 1 ? 0 : 1)} {...voteBtnProps(video.userVote === 1)}>
               👍 {video.likeCount}
-            </button>
-            <button
-              type="button"
-              className={video.userVote === -1 ? styles.voteOn : styles.vote}
-              onClick={() => void onVote(video.userVote === -1 ? 0 : -1)}
-            >
+            </Button>
+            <Button type="button" onClick={() => void onVote(video.userVote === -1 ? 0 : -1)} {...voteBtnProps(video.userVote === -1)}>
               👎 {video.dislikeCount}
-            </button>
+            </Button>
           </>
         ) : (
-          <span className={styles.muted}>Войдите, чтобы голосовать</span>
+          <Text color={C.muted}>Войдите, чтобы голосовать</Text>
         )}
         {canSub ? (
-          <button type="button" className={styles.subBtn} onClick={() => void toggleSub()}>
+          <Button
+            type="button"
+            py="0.35rem"
+            px="0.75rem"
+            fontSize="0.8rem"
+            fontWeight={600}
+            borderRadius={C.radius}
+            border={`1px solid ${C.orange}`}
+            bg="transparent"
+            color={C.orange}
+            h="auto"
+            minH={0}
+            onClick={() => void toggleSub()}
+          >
             {subscribed ? "Отписаться" : "Подписаться"}
-          </button>
+          </Button>
         ) : null}
-      </div>
+      </Flex>
       {video.tags?.length ? (
-        <p className={styles.tags}>
+        <Text fontSize="0.8rem" color={C.muted} m={0} mb={4}>
           Теги:{" "}
           {video.tags.map((t) => (
-            <span key={t} className={styles.tag}>
+            <Box key={t} as="span" display="inline-block" mr="0.35rem" py="0.1rem" px="0.35rem" bg={C.surface2} borderRadius="4px">
               {t}
-            </span>
+            </Box>
           ))}
-        </p>
+        </Text>
       ) : null}
 
-      <section className={styles.comments} aria-label="Комментарии">
-        <h2 className={styles.cHead}>Комментарии</h2>
+      <Box as="section" mt={6} pt={4} borderTop={`1px solid ${C.border}`} aria-label="Комментарии">
+        <Heading as="h2" size="md" mb={3}>
+          Комментарии
+        </Heading>
         {token ? (
-          <div className={styles.cForm}>
-            <textarea
-              className={styles.cArea}
+          <Flex direction="column" gap={2} mb={4}>
+            <Textarea
               rows={3}
+              w="100%"
+              p={2}
+              borderRadius={C.radius}
+              border={`1px solid ${C.border}`}
+              bg={C.surface}
+              color={C.text}
+              resize="vertical"
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
               placeholder="Написать комментарий…"
             />
-            <button type="button" className={styles.cSend} onClick={() => void sendComment()}>
+            <Button
+              type="button"
+              alignSelf="flex-start"
+              py="0.4rem"
+              px="0.85rem"
+              fontWeight={600}
+              borderRadius={C.radius}
+              border="none"
+              bg={C.orange}
+              color="#000"
+              h="auto"
+              minH={0}
+              onClick={() => void sendComment()}
+            >
               Отправить
-            </button>
-          </div>
+            </Button>
+          </Flex>
         ) : (
-          <p className={styles.muted}>
-            <Link to="/login">Войдите</Link>, чтобы комментировать.
-          </p>
+          <Text color={C.muted}>
+            <RouterBox to="/login" color={C.orange} fontWeight={600} _hover={{ color: C.orangeHover }}>
+              Войдите
+            </RouterBox>
+            , чтобы комментировать.
+          </Text>
         )}
-        <ul className={styles.cList}>
+        <Box as="ul" listStyleType="none" m={0} p={0}>
           {comments.map((c) => (
-            <li key={c.id} className={styles.cItem}>
-              <strong>{c.authorDisplayName}</strong>
-              <span className={styles.cDate}>{c.created_at}</span>
-              <p className={styles.cBody}>{c.body}</p>
-            </li>
+            <Box as="li" key={c.id} py="0.65rem" borderBottom="1px solid #222">
+              <Text as="strong">{c.authorDisplayName}</Text>
+              <Text as="span" ml={2} fontSize="0.75rem" color={C.mutedDark}>
+                {c.created_at}
+              </Text>
+              <Text mt="0.35rem" mb={0} fontSize="0.9rem" lineHeight={1.4}>
+                {c.body}
+              </Text>
+            </Box>
           ))}
-        </ul>
-      </section>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }

@@ -1,0 +1,21 @@
+/** DenisHub palette — used in Chakra props and global styles. */
+export const C = {
+  bg: "#0d0d0d",
+  bgElevated: "#1b1b1b",
+  header: "#000000",
+  navBar: "#272727",
+  surface: "#1b1b1b",
+  surface2: "#2a2a2a",
+  border: "#3d3d3d",
+  text: "#ffffff",
+  textDim: "#e0e0e0",
+  muted: "#b8b8b8",
+  mutedDark: "#7a7a7a",
+  orange: "#ff9000",
+  orangeHover: "#ff9f26",
+  orangePressed: "#e68200",
+  orangeGlow: "rgba(255, 144, 0, 0.35)",
+  danger: "#ff4d4d",
+  radius: "4px",
+  radiusLg: "6px",
+} as const;

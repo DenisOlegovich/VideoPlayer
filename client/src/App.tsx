@@ -7,8 +7,6 @@ import { WatchPage } from "./pages/WatchPage";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { SubscriptionsFeedPage } from "./pages/SubscriptionsFeedPage";
-import { PlaylistsPage } from "./pages/PlaylistsPage";
-import { PlaylistDetailPage } from "./pages/PlaylistDetailPage";
 
 export function App() {
   return (
@@ -23,8 +21,6 @@ export function App() {
         <Route path="upload" element={<Navigate to="/my#upload" replace />} />
         <Route path="watch/:id" element={<WatchPage />} />
         <Route path="feed" element={<SubscriptionsFeedPage />} />
-        <Route path="playlists" element={<PlaylistsPage />} />
-        <Route path="playlists/:id" element={<PlaylistDetailPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
